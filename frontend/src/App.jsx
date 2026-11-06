@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import PortfolioView from './PortfolioView.jsx';
+import WelcomeLoader from "./WelcomeLoader";
+
+
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/").replace(/\/$/, '');
 
@@ -32,9 +35,8 @@ function App() {
   }
 
   if (!data) {
-    return <main role="status" className="mx-auto max-w-4xl px-6 py-16 text-[#16211f]">Loading portfolio...</main>;
-  }
-
+  return <WelcomeLoader/>
+}
   return <PortfolioView data={data} cfData={cfData} />;
 }
 
