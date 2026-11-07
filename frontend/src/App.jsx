@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
 import PortfolioView from './PortfolioView.jsx';
 import WelcomeLoader from "./WelcomeLoader";
 
+async function getApiResponse(response) {
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const body = await response.text();
+    if (body.trimStart().startsWith('import ')) {
+      throw new Error('Vercel served the API source as a static file. Set the Vercel project root to frontend and redeploy.');
+    }
+    throw new Error(`API returned a non-JSON response (${response.status}).`);
+  }
 
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/").replace(/\/$/, '');
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.message || `API request failed (${response.status}).`);
+  }
+  return body;
+}
 
 function App() {
   const [data, setData] = useState(null);
@@ -13,11 +25,12 @@ function App() {
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    axios.get(`${API_BASE}/api/portfolio`)
-      .then(({ data: portfolio }) => setData(portfolio))
+    fetch('/api/portfolio')
+      .then(getApiResponse)
+      .then(setData)
       .catch((err) => {
         console.error('Failed to load portfolio data:', err);
-        setLoadError(err.response?.data?.message || 'Could not load portfolio data. Please try again later.');
+        setLoadError(err.message || 'Could not load portfolio data. Please try again later.');
       });
   }, []);
 
@@ -25,8 +38,9 @@ function App() {
     const handle = data?.profile?.codeforcesHandle;
     if (!handle) return;
 
-    axios.get(`${API_BASE}/api/codeforces/${encodeURIComponent(handle)}`)
-      .then(({ data: rating }) => setCfData(rating))
+    fetch(`/api/codeforces/${encodeURIComponent(handle)}`)
+      .then(getApiResponse)
+      .then(setCfData)
       .catch((err) => console.error('Failed to load Codeforces data:', err));
   }, [data]);
 
@@ -41,4 +55,3 @@ function App() {
 }
 
 export default App;
-
